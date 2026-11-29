@@ -33,7 +33,9 @@ begin
 		instr_memory[mem_start+4] <= 32'h00001e37;		// lui t3, 1		--> t3(x28)  = 0x1000
 		instr_memory[mem_start+5] <= 32'h007e2223;		// sw t2, 4(t3)		--> [0x1004] = 0x12344003
 		instr_memory[mem_start+6] <= 32'h004e2283;		// lw t0, 4(t3)		--> t0(x5)   = 0x12344003
-		instr_memory[mem_start+7] <= 32'h00000013;		// addi x0, x0, 0 	--> NOP
+		instr_memory[mem_start+7] <= 32'h026282b3;		// mul t0, t0, t1	--> t0(x5)   = 0x24688006
+		instr_memory[mem_start+8] <= 32'h03c2e2b3;		// rem t0, t0, t3	--> t0(x5)   = 0x00000006
+		instr_memory[mem_start+9] <= 32'h00000013;		// addi x0, x0, 0 	--> NOP
     end
 end
 

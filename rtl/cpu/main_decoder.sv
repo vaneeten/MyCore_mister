@@ -5,6 +5,7 @@
 module main_decoder
 (
 	input	logic	[6:0]	op,
+	input	logic	[6:0]	func7,
 
 	output	logic			we_c,
 	output	logic	[2:0]	imm_src,
@@ -78,7 +79,7 @@ always_comb begin
 			alu_src		=	ALU_SRC_REGS2;
 			ram_we		=	1'b0;
 			ram_rd		=	1'b0;
-			result_mux	=	RSLT_MUX_ALU;
+			result_mux	=	(func7[0]) ? RSLT_MUX_MULDIV : RSLT_MUX_ALU;
 			pc_src		=	PC_SRC_PCPLUSN;
 			alu_op		=	ALU_OP_FUNC;
 		end

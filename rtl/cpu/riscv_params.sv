@@ -54,11 +54,22 @@ parameter	RSLT_MUX_ALU	= 3'b000,
 			RSLT_MUX_RAM	= 3'b001,
 			RSLT_MUX_PCPLUS	= 3'b010,
 			RSLT_MUX_IMMEXT	= 3'b011,
-			RSLT_MUX_PCTGT	= 3'b100;
+			RSLT_MUX_PCTGT	= 3'b100,
+			RSLT_MUX_MULDIV	= 3'b101;
 
 parameter	PC_SRC_PCPLUSN	= 2'b00,
 			PC_SRC_PCTARGET	= 2'b01,
 			PC_SRC_ALURSLT	= 2'b10;
+
+parameter	MULDIV_MUL		= 3'b000,
+			MULDIV_MULH		= 3'b001,
+			MULDIV_MULHSU	= 3'b010,
+			MULDIV_MULHU	= 3'b011,
+			MULDIV_DIV		= 3'b100,
+			MULDIV_DIVU		= 3'b101,
+			MULDIV_REM		= 3'b110,
+			MULDIV_REMU		= 3'b111;
+
 
 endpackage
 

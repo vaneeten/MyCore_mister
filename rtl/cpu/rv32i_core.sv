@@ -38,7 +38,7 @@ import riscv_params::*;
 );
 
 logic	[XLEN-1:0]	reg_s1, reg_s2, reg_d, imm_ext;	// signed value types
-logic	[XLEN-1:0]	val_b, alu_rslt;
+logic	[XLEN-1:0]	val_b, alu_rslt, muldiv_rslt;
 
 assign	ram_addr		= alu_rslt;
 assign	ram_dwrite	= reg_s2;
@@ -106,6 +106,7 @@ logic	[3:0]	alu_ctrl;
 
 main_decoder main_decoder (
 	.op			(op),
+	.func7		(func7),
 	.we_c		(we_c),
 	.imm_src	(imm_src),
 	.alu_src	(alu_src),
@@ -163,14 +164,19 @@ alu_rv32i alu (
 	.Ze(Ze)
 );
 
-
-
 adder #(.N(XLEN)) pc_adder (
 	.val_a(pc),
 	.val_b(imm_ext),
 	.cin  (1'b0),
 	.sum  (pc_target)
 	// .cout ()
+);
+
+muldiv_rv32m muldiv (
+	.func3  (func3),
+	.val_a  (reg_s1),
+	.val_b  (val_b),
+	.val_out(muldiv_rslt)
 );
 
 mux3 #(
@@ -184,12 +190,13 @@ mux3 #(
 );
 
 
-mux5 #(.N(XLEN)) result_mux (
+mux6 #(.N(XLEN)) result_mux (
 	.d0(alu_rslt),		// 000: RSLT_MUX_ALU
 	.d1(ram_dread),		// 001: RSLT_MUX_RAM
 	.d2(pc_plusN),		// 010: RSLT_MUX_PCPLUS
 	.d3(imm_ext),		// 011: RSLT_MUX_IMMEXT
 	.d4(pc_target),		// 100: RSLT_MUX_PCTGT
+	.d5(muldiv_rslt),	// 101: RSLT_MUX_MULDIV
 	.s (result_mux_sel),
 	.y (reg_d)
 );
