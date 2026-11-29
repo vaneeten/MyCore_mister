@@ -1,0 +1,40 @@
+// instruction memory stub
+
+module instr_mem
+import riscv_params::*;
+(
+    input	logic				clk,
+    input 	logic				reset,
+
+	input	logic	[XLEN-1:0]	pc,
+
+    output	logic	[XLEN-1:0] instr
+);
+
+localparam mem_start = 'h1000 >> 2;
+localparam mem_length = 'h1000;
+
+logic	[XLEN-3:0]	pc_wd;	// 32-bit word address
+
+assign pc_wd = pc[31:2]; 
+
+reg [XLEN-1:0] instr_memory [mem_start:mem_start +mem_length];
+
+assign instr = (pc_wd < mem_start + mem_length ) ? instr_memory[pc_wd] : 32'h00000013;
+
+always_ff @(posedge clk)
+begin
+    if (reset)
+    begin
+		instr_memory[mem_start]   <= 32'h123442b7;		// lui t0, 0x12344 	--> t0(x5)   = 0x12344000
+        instr_memory[mem_start+1] <= 32'h00128293;		// addi t0, t0, 1	--> t0(x5)   = 0x12344001
+        instr_memory[mem_start+2] <= 32'h00200313;		// addi t1, x0, 2	--> t1(x6)   = 0x0002
+        instr_memory[mem_start+3] <= 32'h006283b3;		// add t2, t0, t1	--> t2(x7)   = 0x12344003
+		instr_memory[mem_start+4] <= 32'h00001e37;		// lui t3, 1		--> t3(x28)  = 0x1000
+		instr_memory[mem_start+5] <= 32'h007e2223;		// sw t2, 4(t3)		--> [0x1004] = 0x12344003
+		instr_memory[mem_start+6] <= 32'h004e2283;		// lw t0, 4(t3)		--> t0(x5)   = 0x12344003
+		instr_memory[mem_start+7] <= 32'h00000013;		// addi x0, x0, 0 	--> NOP
+    end
+end
+
+endmodule

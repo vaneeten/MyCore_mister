@@ -5,5 +5,18 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/mycore.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/textfont.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/hdterm.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/simple_keys.sv
+
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/riscv_params.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/alu_decoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/alu_rv32i.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/ctrl_unit.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/imm_sign_ext_route.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/instr_mem.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/main_decoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/mux_modules.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/registerfile.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/registernames.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/rv32i_core.sv
+
 set_global_assignment -name SDC_FILE Template.sdc
 set_global_assignment -name SYSTEMVERILOG_FILE Template.sv
