@@ -37,6 +37,9 @@ import riscv_params::*;
 
 );
 
+logic	[1:0]		priv_lvl;
+
+
 logic	[XLEN-1:0]	reg_s1, reg_s2, reg_d, imm_ext;	// signed value types
 logic	[XLEN-1:0]	val_b, alu_rslt, muldiv_rslt;
 
@@ -54,7 +57,10 @@ assign mem_stall = ~ram_ready & (we | rd);
 
 always_ff @(posedge clk_sys) begin
 	if (reset)
+	begin
 		pc <= 'h1000;
+		priv_lvl <= PRIV_LEVEL_M;
+	end
 	else if (~mem_stall)
 	begin
 		pc <= pc_next;
@@ -80,13 +86,13 @@ end
 
 assign pc_plusN = pc + XLEN_BYTES;
 
-logic			[6:0]	op;				// The broad kind of instruction (is it arithmetic? a load? a branch?).
-logic			[2:0]	func3;        // Picks the exact operation within the opcode's family (e.g. add vs. sub vs. XOR).
-logic			[6:0]	func7;        // Extra bits to distinguish operations that share a funct3 (e.g. add vs. sub).
-
-logic			[4:0]	sel_rs1;		// Selector source register 1 - first input.
-logic			[4:0]	sel_rs2;		// Selector Source register 2 - second input (if not imm_ext).
-logic			[4:0]	sel_rd;			// Selector destination register - where the result goes (5 bits = one of 32 registers).
+logic	[6:0]	op;				// The broad kind of instruction (is it arithmetic? a load? a branch?).
+logic	[2:0]	func3;			// Picks the exact operation within the opcode's family (e.g. add vs. sub vs. XOR).
+logic	[6:0]	func7;			// Extra bits to distinguish operations that share a funct3 (e.g. add vs. sub).
+logic	[4:0]	sel_rs1;		// Selector source register 1 - first input.
+logic	[4:0]	sel_rs2;		// Selector Source register 2 - second input (if not imm_ext).
+logic	[4:0]	sel_rd;			// Selector destination register - where the result goes (5 bits = one of 32 registers).
+logic	[11:0]	sel_csr;		// selector CSR register
 
 assign op		= inst[6:0];
 assign func3	= inst[14:12];
@@ -95,14 +101,18 @@ assign func7	= inst[31:25];
 assign sel_rs1 = inst[19:15];
 assign sel_rs2 = inst[24:20];
 assign sel_rd  = inst[11:7];
+assign sel_csr = inst[31:20];
 
-logic			we_c;
-logic	[2:0]	imm_src;
-logic			alu_src;
-logic	[2:0]	result_mux_sel;
-logic	[1:0]	alu_op;
-logic			oV, Ca, Ne, Ze;
-logic	[3:0]	alu_ctrl;
+logic				we_c;
+logic	[2:0]		imm_src;
+logic				alu_src;
+logic	[2:0]		result_mux_sel;
+logic	[1:0]		alu_op;
+logic				oV, Ca, Ne, Ze;
+logic	[3:0]		alu_ctrl;
+
+logic	[XLEN-1:0]	csr_reg;	// wire from csr output to rslt_mux
+
 
 main_decoder main_decoder (
 	.op			(op),
@@ -190,15 +200,59 @@ mux3 #(
 );
 
 
-mux6 #(.N(XLEN)) result_mux (
+mux7 #(.N(XLEN)) result_mux (
 	.d0(alu_rslt),		// 000: RSLT_MUX_ALU
 	.d1(ram_dread),		// 001: RSLT_MUX_RAM
 	.d2(pc_plusN),		// 010: RSLT_MUX_PCPLUS
 	.d3(imm_ext),		// 011: RSLT_MUX_IMMEXT
 	.d4(pc_target),		// 100: RSLT_MUX_PCTGT
 	.d5(muldiv_rslt),	// 101: RSLT_MUX_MULDIV
+	.d6(csr_reg),		// 110: RSLT_MUX_CSRREG
 	.s (result_mux_sel),
 	.y (reg_d)
+);
+
+
+logic	[1:0]		csr_ctrl;
+logic				csr_mux_sel;
+logic				we_csr;
+logic	[XLEN-1:0]	csr_rs1_imm;
+logic	[XLEN-1:0]	csr_rslt;
+
+csr_registers csrregisters (
+	.clk			(clk_sys),
+	.reset			(reset),
+	.cur_priv_lvl	(priv_lvl),
+	.regnr			(sel_csr),
+	.we_csr			(we_csr),
+	.reg_w			(csr_rslt),	// write output of csr_op into CSR
+	.csr_reg		(csr_reg)	// read original CSR into rd
+);
+
+
+csr_decoder csrdecoder (
+	.op      (op),
+	.func3   (func3),
+	.rs1_bits(sel_rs1),
+	.csr_ctrl(csr_ctrl),
+	.csr_mux (csr_mux_sel),
+	.we_csr  (we_csr)
+);
+
+mux2 #(
+	.N(32)
+) csr_mux (
+	.d0(reg_s1),
+	.d1(imm_ext),
+	.s (csr_mux_sel),
+	.y (csr_rs1_imm)
+);
+
+csr_op csrop (
+	.csr_ctrl(csr_ctrl),
+	.rs1_imm (csr_rs1_imm),
+	.csr_in  (csr_reg),
+	.csr_rslt(csr_rslt)
 );
 
 endmodule

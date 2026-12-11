@@ -19,5 +19,10 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/registernames.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/rv32i_core.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/muldiv_rv32m.sv
 
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/csr_registers.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/csr_decoder.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/csr_op.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/misa_bits.sv
+
 set_global_assignment -name SDC_FILE Template.sdc
 set_global_assignment -name SYSTEMVERILOG_FILE Template.sv

@@ -123,6 +123,16 @@ always_comb begin
 			pc_src		=	PC_SRC_PCTARGET;
 			alu_op		=	2'b00;	// N/A
 		end
+		OP_I_TYPE_CSR: begin
+			we_c		= 1'b1;
+			imm_src		=	IMM_SRC_CSR;
+			alu_src		=	1'b0;	// N/A
+			ram_we		=	1'b0;
+			ram_rd		=	1'b0;
+			result_mux	=	RSLT_MUX_CSRREG;
+			pc_src		=	PC_SRC_PCPLUSN;
+			alu_op		=	2'b00;	// N/A
+		end
 		default: begin
 			we_c 		=	1'b0;
 			imm_src		=	3'b000;
