@@ -16,9 +16,6 @@
 //
 //============================================================================
 
-
-// `define USE_SDRAM_PSX
-
 `timescale 1ns/1ns
 module emu
 (
@@ -160,6 +157,9 @@ module emu
 
 );
 
+wire [127:0] status;
+
+
 ///////// Default values for ports not used in this core /////////
 
 assign ADC_BUS  = 'Z;
@@ -257,8 +257,21 @@ localparam CONF_STR = {
 
 wire forced_scandoubler;
 wire   [1:0] buttons;
-wire [127:0] status;
 wire  [10:0] ps2_key;
+
+///////////////////////   CLOCKS   ///////////////////////////////
+
+wire clk_sys;
+wire clk_sdram;
+pll pll
+(
+	.refclk(CLK_50M),
+	.rst(0),
+	.outclk_0(clk_sys),
+	.outclk_1(clk_sdram)
+);
+
+
 
 hps_io #(.CONF_STR(CONF_STR)) hps_io
 (
@@ -276,121 +289,13 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 	.ps2_key(ps2_key)
 );
 
-///////////////////////   CLOCKS   ///////////////////////////////
-
-wire clk_sys;
-wire clk_sdram;
-pll pll
-(
-	.refclk(CLK_50M),
-	.rst(0),
-	.outclk_0(clk_sys),
-	.outclk_1(clk_sdram)
-);
 
 wire reset = RESET | status[0] | buttons[1];
 
 wire [1:0] col = status[4:3];
 
-///////////////////////   MAIN RAM   ///////////////////////////////
-
-reg  [26:0] sdram_addr;		// 27 bit address for 8bit mode.
-wire [31:0] sdram_dout;		// data output to cpu                                                              
-reg  [31:0] sdram_din;		// data input from cpu                                                             
-reg         sdram_we;		// cpu requests write enable
-reg         sdram_rd;		// cpu requests read enable
-wire        sdram_ready;	// dout is valid. Ready to accept new read/write.   
-                              	
-logic		sdram_req;		// cpu requests sdram read or write                                                             
-logic		sdram_rnw;
 
 
-always_comb begin
-	sdram_req = sdram_we | sdram_rd;
-	sdram_rnw = sdram_rd;
-end
-
-`ifndef USE_SDRAM_PSX
-
-mainram mainram (
-	.reset       (reset),
-	.clk_sdram   (clk_sdram),
-	.SDRAM_DQ    (SDRAM_DQ),
-	.SDRAM_A     (SDRAM_A),
-	.SDRAM_DQML  (SDRAM_DQML),
-	.SDRAM_DQMH  (SDRAM_DQMH),
-	.SDRAM_BA    (SDRAM_BA),
-	.SDRAM_nCS   (SDRAM_nCS),
-	.SDRAM_nWE   (SDRAM_nWE),
-	.SDRAM_nRAS  (SDRAM_nRAS),
-	.SDRAM_nCAS  (SDRAM_nCAS),
-	.SDRAM_CLK   (SDRAM_CLK),
-	.SDRAM_CKE   (SDRAM_CKE),
-	.sdram_addr  (sdram_addr),
-	.sdram_dout32(sdram_dout),
-	.sdram_din32 (sdram_din),
-	.sdram_we    (sdram_we),
-	.sdram_rd    (sdram_rd),
-	.sdram_ready (sdram_ready)
-);
-
-`else
-
-sdram_psx mainram (
-	.init            (reset),
-	.clk             (clk_sdram),
-	.clk_base        (clk_sys),
-	.SDRAM_EN        (1'b1),
-	.SDRAM_DQ        (SDRAM_DQ),
-	.SDRAM_A         (SDRAM_A),
-	.SDRAM_DQML      (SDRAM_DQML),
-	.SDRAM_DQMH      (SDRAM_DQMH),
-	.SDRAM_BA        (SDRAM_BA),
-	.SDRAM_nCS       (SDRAM_nCS),
-	.SDRAM_nWE       (SDRAM_nWE),
-	.SDRAM_nRAS      (SDRAM_nRAS),
-	.SDRAM_nCAS      (SDRAM_nCAS),
-	.SDRAM_CKE       (SDRAM_CKE),
-	.SDRAM_CLK       (SDRAM_CLK),
-	.refreshForce    (1'b0),
-	// .ram_idle        (ram_idle),
-	// .ch1_addr        (ch1_addr),
-	// .ch1_dout        (ch1_dout),
-	// .ch1_dout32      (ch1_dout32),
-	// .ch1_din         (ch1_din),
-	// .ch1_req         (ch1_req),
-	// .ch1_rnw         (ch1_rnw),
-	// .ch1_dma         (ch1_dma),
-	// .ch1_cntDMA      (ch1_cntDMA),
-	// .ch1_cache       (ch1_cache),
-	// .ch1_ready       (ch1_ready),
-	// .cache_wr        (cache_wr),
-	// .cache_data      (cache_data),
-	// .cache_addr      (cache_addr),
-	// .dma_wr          (dma_wr),
-	// .dma_reqprocessed(dma_reqprocessed),
-	// .dma_data        (dma_data),
-	.ch2_addr        (sdram_addr),
-	.ch2_dout        (sdram_dout),
-	.ch2_din         (sdram_din),
-	.ch2_req         (sdram_req),
-	.ch2_rnw         (sdram_rnw),
-	.ch2_be          (4'b1111),
-	.ch2_ready       (sdram_ready),
-	// .ch3_addr        (ch3_addr),
-	// .ch3_dout        (ch3_dout),
-	// .ch3_din         (ch3_din),
-	// .ch3_req         (ch3_req),
-	// .ch3_rnw         (ch3_rnw),
-	// .ch3_be          (ch3_be),
-	// .ch3_ready       (ch3_ready),
-	// .dmafifo_adr     (dmafifo_adr),
-	// .dmafifo_data    (dmafifo_data),
-	// .dmafifo_empty   (dmafifo_empty),
-	// .dmafifo_read    (dmafifo_read)
-);
-
-`endif
 
 wire HBlank;
 wire HSync;
@@ -408,8 +313,8 @@ always @(posedge clk_sys) begin
 	else reset_core <= 0; // if(hvcnt_atzero) reset_core <= 0;
 end
 
-assign DDRAM_CLK = clk_sys;
-
+assign DDRAM_CLK 	= clk_sys;
+//assign SDRAM_CLK    = clk_sdram;
 
 logic [7:0] char2print;
 logic		do_print;
@@ -454,17 +359,25 @@ simple_keys simple_keys (
 	// .arrow_down  (arrow_down)
 );
 
-mycore mycore
+
+
+system core
 (
 	.clk			(clk_sys),
+	.clk_sdram		(clk_sdram),
 	.reset			(reset_core),
 
-	.sdram_addr		(sdram_addr), 
-	.sdram_dout		(sdram_dout),	
-	.sdram_din		(sdram_din),	
-	.sdram_we		(sdram_we),   
-	.sdram_rd		(sdram_rd),   
-	.sdram_ready	(sdram_ready),
+	.sdram_dq            (SDRAM_DQ),
+	.sdram_a             (SDRAM_A),
+	.sdram_ba            (SDRAM_BA),
+	.sdram_dqmh          (SDRAM_DQMH),
+	.sdram_dqml          (SDRAM_DQML),
+	.sdram_nwe           (SDRAM_nWE),
+	.sdram_nras          (SDRAM_nRAS),
+	.sdram_ncas          (SDRAM_nCAS),
+	.sdram_ncs           (SDRAM_nCS),
+	.sdram_clk			 (SDRAM_CLK),
+	.sdram_cke           (SDRAM_CKE),
 
 	.hvcnt_atzero	(hvcnt_atzero),
 
