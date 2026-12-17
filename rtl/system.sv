@@ -41,7 +41,7 @@ module system
 );
 
 // `define USE_SDRAM_PSX
-// `define USE_DCACHE
+`define USE_DCACHE
 
 
 reg  [26:0] sdram_addr;		// 27 bit address for 8bit mode.
