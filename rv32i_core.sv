@@ -196,7 +196,7 @@ assign FB_EN      = 1'b1;
 
 assign FB_WIDTH   = DisplayWidth;
 assign FB_HEIGHT  = status[2] ? DisplayHeight_PAL : DisplayHeight_NTSC;
-assign FB_STRIDE  =  4*DisplayWidth; // 4* 529  // 14'd2048;
+assign FB_STRIDE  =  {DisplayWidth,2'b00}; // 4* 529  // 14'd2048;
 assign FB_FORCE_BLANK = 0;
 
 // FB_FORMAT:
@@ -225,7 +225,7 @@ assign VIDEO_ARY = (!ar) ? 12'd3 : 12'd0;
 
 `include "build_id.v" 
 localparam CONF_STR = {
-	"Template;;",
+	"rv32i_core;;",
 	"-;",
 	"O[122:121],Aspect ratio,Original,Full Screen,[ARC1],[ARC2];",
 	"O[2],TV Mode,NTSC,PAL;",
@@ -292,18 +292,13 @@ hps_io #(.CONF_STR(CONF_STR)) hps_io
 
 wire reset = RESET | status[0] | buttons[1];
 
-wire [1:0] col = status[4:3];
-
-
-
-
-wire HBlank;
-wire HSync;
-wire VBlank;
-wire VSync;
-wire ce_pix;
+// wire HBlank;
+// wire HSync;
+// wire VBlank;
+// wire VSync;
+// wire ce_pix;
 wire hvcnt_atzero;
-wire [7:0] video;
+// wire [7:0] video;
 
 // Leave H/V sync always on. This stabilizes the video output while the core
 // is in reset. This example releases the reset when H/V counters are at zero.
@@ -392,17 +387,17 @@ system core
 );
 
 assign CLK_VIDEO = clk_sys;
-assign CE_PIXEL = ce_pix;
+// assign CE_PIXEL = ce_pix;
 
 // assign CLK_VIDEO = 1'b0; //  clk_sys;
-// assign CE_PIXEL = 1'b0;  // ce_pix;
+assign CE_PIXEL = 1'b0;  // ce_pix;
 
-// assign VGA_DE = 1'b0; // ~(HBlank | VBlank);
-// assign VGA_HS = 1'b0; // HSync;
-// assign VGA_VS = 1'b0; // VSync;
-// assign VGA_G  = 8'd0; // (!col || col == 2) ? video : 8'd0;
-// assign VGA_R  = 8'd0; // (!col || col == 1) ? video : 8'd0;
-// assign VGA_B  = 8'd0; // (!col || col == 3) ? video : 8'd0;
+assign VGA_DE = 1'b0; // ~(HBlank | VBlank);
+assign VGA_HS = 1'b0; // HSync;
+assign VGA_VS = 1'b0; // VSync;
+assign VGA_G  = 8'd0; // (!col || col == 2) ? video : 8'd0;
+assign VGA_R  = 8'd0; // (!col || col == 1) ? video : 8'd0;
+assign VGA_B  = 8'd0; // (!col || col == 3) ? video : 8'd0;
 
 reg  [26:0] act_cnt;
 always @(posedge clk_sys) act_cnt <= act_cnt + 1'd1; 

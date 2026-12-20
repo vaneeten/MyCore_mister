@@ -31,9 +31,12 @@ import riscv_params::*;
 	output	logic	[XLEN-1:0]	ram_addr,
 	input	logic	[XLEN-1:0]	ram_dread,		// 32-bit data output to cpu
 	output	logic	[XLEN-1:0]	ram_dwrite,		// 32-bit data input from cpu to ram
-	input	logic				ram_ready,
-	output	logic				ram_we_pulse,
-	output	logic				ram_rd_pulse
+	input	logic				ram_data_ready,
+	// output	logic				ram_we_pulse,
+	// output	logic				ram_rd_pulse,
+	output	logic				ram_wnr,
+	output	logic				ram_req,
+	input	logic				ram_req_ack
 
 );
 
@@ -46,14 +49,14 @@ logic	[XLEN-1:0]	val_b, alu_rslt, muldiv_rslt;
 assign	ram_addr		= alu_rslt;
 assign	ram_dwrite	= reg_s2;
 
-logic	we, rd, old_we, old_rd;
+logic	we, rd; //, old_we, old_rd;
 
 logic	[XLEN-1:0]	pc_next, pc_plusN, pc_target;	// unsigned address types
 logic	[1:0]		pc_src;
 
 logic				mem_stall;
 
-assign mem_stall = ~ram_ready & (we | rd);
+assign mem_stall = ~ram_data_ready & rd;	// (we | rd);
 
 always_ff @(posedge clk_sys) begin
 	if (reset)
@@ -64,25 +67,18 @@ always_ff @(posedge clk_sys) begin
 	else if (~mem_stall)
 	begin
 		pc <= pc_next;
-
-		// Output positive edge triggers for we and rd
-		old_we <= we;
-
-		old_rd <= rd;
 	end
 end
 
 always_comb begin
-	if (we & ~old_we)
-		ram_we_pulse = 1'b1;
+	ram_wnr = we;
+	if ((we|rd) & ~ram_req_ack)
+		ram_req = 1'b1;
 	else
-		ram_we_pulse = 1'b0;
-	if (rd & ~old_rd)
-		ram_rd_pulse = 1'b1;
-	else
-		ram_rd_pulse = 1'b0;
-	
+		ram_req = 1'b0;
+
 end
+
 
 assign pc_plusN = pc + XLEN_BYTES;
 
@@ -256,3 +252,4 @@ csr_op csrop (
 );
 
 endmodule
+

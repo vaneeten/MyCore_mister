@@ -18,7 +18,7 @@ logic	[XLEN-3:0]	pc_wd;	// 32-bit word address
 
 assign pc_wd = pc[31:2]; 
 
-reg [XLEN-1:0] instr_memory [mem_start:mem_start +mem_length];
+reg [XLEN-1:0] instr_memory [mem_start:mem_start +mem_length] = '{default: '0};
 
 assign instr = (pc_wd < mem_start + mem_length ) ? instr_memory[pc_wd] : 32'h00000013;
 

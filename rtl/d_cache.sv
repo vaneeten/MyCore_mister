@@ -51,7 +51,8 @@ module d_cache (	// direct mapping, 2^6 blocks, 1 word/block, write-through
 	input	[ADDRBITS-1:0]	p_a,				// cpu address
 	input	[XLEN-1:0]		p_dout,				// cpu data out	to mem
 	output	[XLEN-1:0]		p_din,				// cpu data in from mem
-	input		 			p_strobe,			// cpu strobe
+	input		 			p_req,				// mem request from cpu 
+	output					p_req_ack,			// mem req ack to cpu
 	input		 			p_rw,				// cpu read/write command
 	input		 			uncached,			// uncached
 	output					p_ready,			// ready (to cpu)
@@ -59,7 +60,8 @@ module d_cache (	// direct mapping, 2^6 blocks, 1 word/block, write-through
 	output	[ADDRBITS-1:0]	m_a,				// mem address
 	input	[XLEN-1:0]		m_dout,				// mem data out	to cpu
 	output	[XLEN-1:0]		m_din,				// mem data in from cpu
-	output					m_strobe,			// mem strobe
+	output					m_req,				// mem request
+	input					m_req_ack,			// mem req ack
 	output					m_rw,				// mem read/write
 	input		 			m_ready				// mem ready
 );
@@ -72,11 +74,10 @@ module d_cache (	// direct mapping, 2^6 blocks, 1 word/block, write-through
 	wire	[BLOCKBITS-1:0] 	t_index = p_a[B_BITS+BLOCKBITS-1:B_BITS];			// block index
 	wire	[BLOCKBITS-1:0] 	c_index = p_a[B_BITS+W_BITS+BLOCKBITS-1:B_BITS];	// block+W index
 	wire						c_write;											// cache write
-	integer			i;
 
 	always @ (posedge clk or negedge clrn) begin
 		if (!clrn) begin
-			for (i=0; i<CACHEBLOCKS; i=i+1)
+			for (int i=0; i<CACHEBLOCKS; i=i+1)
 				d_valid[i] <= 0;				// clear valid
 		end else if (c_write)
 			d_valid[t_index] <= 1;				// write valid
@@ -92,16 +93,17 @@ module d_cache (	// direct mapping, 2^6 blocks, 1 word/block, write-through
 	wire					valid		= d_valid[t_index];			// read cache valid
 	wire	[TAGBITS-1:0]	tagout		= d_tags[t_index];			// read cache tag
 	wire	[XLEN-1:0]		c_dout		= d_data[c_index];			// read cache data
-	wire 					cache_hit	= p_strobe &	valid & (tagout == tag);	// cache hit
-	wire 					cache_miss	= p_strobe & (!valid | (tagout != tag));	// cache miss
+	wire 					cache_hit	= p_req &	valid & (tagout == tag);	// cache hit
+	wire 					cache_miss	= p_req & (!valid | (tagout != tag));	// cache miss
 
 	assign m_din	= p_dout;										// mem <-- cpu data
 	assign m_a		= p_a;									 		// mem <-- cpu address
 	assign m_rw	 	= p_rw;											// write through
-	assign m_strobe = p_rw | cache_miss;							// also read on miss
-	assign p_ready	= ~p_rw & cache_hit |							// read and hit or
-						(cache_miss | p_rw) & m_ready;				// write and mem ready
-	assign c_write	= ~uncached & (p_rw | cache_miss & m_ready);	// write
+	assign m_req	= (p_rw & ~m_req_ack) | cache_miss;				// also read on miss
+	assign p_ready	= (~p_rw & cache_hit) |							// read and hit or
+						((cache_miss | p_rw) & m_ready);			// write and mem ready
+	assign c_write	= ~uncached & (p_rw | (cache_miss & m_ready));	// write
 	assign c_din	= p_rw?		p_dout : m_dout;					// data from cpu or mem
 	assign p_din	= cache_hit? c_dout : m_dout;					// data from cache or mem
+	assign p_req_ack = m_req_ack | cache_hit;
 endmodule

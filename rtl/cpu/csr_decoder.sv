@@ -57,7 +57,7 @@ always_comb begin
 	else
 	begin
 		csr_ctrl	= 2'd0;		
-		csr_mux		= 2'b0;
+		csr_mux		= 1'b0;
 		we_csr		= 1'b0;
 	end
 end

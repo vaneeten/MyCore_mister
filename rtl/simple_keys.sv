@@ -1,23 +1,23 @@
 module simple_keys(
-    input reset,
+    input	logic			reset,
 
-    input [10:0] ps2_key,
+    input	logic	[10:0]	ps2_key,
 
-    output [8:0]    ps2_scancode,
-    output          ps2_toggle,
-    output reg      ps2_ready,
-    output reg[7:0] ascii_code,
-    output reg      ascii_ready,
-    output reg      arrow_left,
-    output reg      arrow_right,
-    output reg      arrow_up,
-    output reg      arrow_down
+    output	logic	[8:0]	ps2_scancode,
+    output	logic			ps2_toggle,
+    output	logic	     	ps2_ready,
+    output	logic	[7:0]	ascii_code,
+    output	logic	     	ascii_ready,
+    output	logic	     	arrow_left,
+    output	logic	     	arrow_right,
+    output	logic	     	arrow_up,
+    output	logic	     	arrow_down
 );
 
 
 // Based on: https://github.com/vadixidav/ps2_ascii/blob/master/scancode_ascii.v
 
-function logic [7:0] scancode_to_ascii (input [7:0] scan_code, logic shift_mode);
+function logic [7:0] scancode_to_ascii (input [7:0] scan_code, input shift_mode);
     case (scan_code)
         8'h1C: scancode_to_ascii = shift_mode ? "A" : "a";
         8'h32: scancode_to_ascii = shift_mode ? "B" : "b";
@@ -89,20 +89,21 @@ function logic [7:0] scancode_to_ascii (input [7:0] scan_code, logic shift_mode)
     endcase
 endfunction
 
-wire		ps2_action;
-wire        ps2_extkey;
+logic	ps2_action;
+logic	ps2_extkey;
 
 assign ps2_scancode = ps2_key[8:0];     // [7:0] : PS/2 (set 2) scan code
 assign ps2_extkey = ps2_key[8];         // 1 = extended key (was prefixed by 0xE0)
 assign ps2_action = ps2_key[9];         // 1 = key pressed, 0 = key released
 assign ps2_toggle = ps2_key[10];        // flips on every press or release event
 
-reg shift_state;
-reg shift_L = 1'b0;
-reg shift_R = 1'b0;
+logic shift_state;
+reg shift_L;
+reg shift_R;
 
 assign shift_state = shift_L | shift_R;
 
+// always_ff @(posedge ps2_dualedge, posedge reset)
 always_ff @(ps2_toggle, reset)
 begin
     if (reset)
@@ -119,6 +120,10 @@ begin
     end
     else
     begin
+        arrow_left    <= 1'b0;
+        arrow_right   <= 1'b0;
+        arrow_up      <= 1'b0;
+        arrow_down    <= 1'b0;
         if (ps2_action)
         begin
             if (ps2_scancode == 8'h12)
@@ -164,6 +169,5 @@ begin
         end
     end
 end
-
 
 endmodule

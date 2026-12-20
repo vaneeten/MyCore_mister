@@ -147,11 +147,11 @@ task drawchar;
 	output reg [31:0]	fb_offs;
 	output [7:0]		fb_be;
 	    
-	reg [11:0] 			x, y;
-    reg [31:0] 			raw_offs;
-	reg [127:0] 		character;
-	reg [7:0]			row;
-	reg					pixel;
+	logic [11:0] 			x, y;
+    logic [31:0] 			raw_offs;
+	logic [127:0] 		character;
+	logic [7:0]			row;
+	logic					pixel;
 
 	begin
 		character = font_8x16_src128[ascii];
@@ -159,6 +159,9 @@ task drawchar;
 		pixel = row[8 - i];
 		x = xpos + {9'd0,i};
 		y = ypos - {8'd0,j};
+		pixel64 = 1'd0;
+		raw_offs = 'd0;
+		fb_offs = 'd0;
 		if (x < fb_width && y < fb_height)
 		begin
 			raw_offs = ({20'd0, y} * {18'd0, fb_stride}) + ({20'd0, x} << 2);

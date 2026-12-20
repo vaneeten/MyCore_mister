@@ -25,6 +25,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/csr_op.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/cpu/misa_bits.sv
 
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/d_cache.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/sdram_z386.v
 
-set_global_assignment -name SDC_FILE Template.sdc
-set_global_assignment -name SYSTEMVERILOG_FILE Template.sv
+set_global_assignment -name SDC_FILE rv32i_core.sdc
+set_global_assignment -name SYSTEMVERILOG_FILE rv32i_core.sv
