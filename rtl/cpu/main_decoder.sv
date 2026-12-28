@@ -14,7 +14,9 @@ module main_decoder
 	output	logic			ram_rd,
 	output	logic	[2:0]	result_mux,
 	output	logic	[1:0]	pc_src,
-	output	logic	[1:0]	alu_op
+	output	logic	[1:0]	alu_op,
+
+	output	logic			invalid_op
 );
 
 import riscv_params::*;
@@ -32,6 +34,7 @@ import riscv_params::*;
 
 
 always_comb begin
+	invalid_op = 1'b0;
 	case (op)
 		OP_I_TYPE_LOAD: begin
 			we_c 		=	1'b1;
@@ -134,6 +137,7 @@ always_comb begin
 			alu_op		=	2'b00;	// N/A
 		end
 		default: begin
+			invalid_op = 1'b1;
 			we_c 		=	1'b0;
 			imm_src		=	3'b000;
 			alu_src		=	1'b0;

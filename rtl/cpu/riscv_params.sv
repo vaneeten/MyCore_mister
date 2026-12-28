@@ -86,7 +86,8 @@ localparam 	CSR_OP_NOWRITE	= 2'b00,
 			CSR_OP_SET_CSR	= 2'b10,
 			CSR_OP_CLR_CSR	= 2'b11;
 
-localparam 	CSR_F3_CSRRW	= 3'b001,
+localparam 	CSR_F3_SYSTEM	= 3'b000,
+			CSR_F3_CSRRW	= 3'b001,
 			CSR_F3_CSRRS	= 3'b010,
 			CSR_F3_CSRRC	= 3'b011,
 			CSR_F3_CSRRWI	= 3'b101,

@@ -309,7 +309,7 @@ always @(posedge clk_sys) begin
 end
 
 assign DDRAM_CLK 	= clk_sys;
-//assign SDRAM_CLK    = clk_sdram;
+assign SDRAM_CLK    = clk_sdram;
 
 logic [7:0] char2print;
 logic		do_print;
@@ -371,7 +371,7 @@ system core
 	.sdram_nras          (SDRAM_nRAS),
 	.sdram_ncas          (SDRAM_nCAS),
 	.sdram_ncs           (SDRAM_nCS),
-	.sdram_clk			 (SDRAM_CLK),
+	.sdram_clk			 (),
 	.sdram_cke           (SDRAM_CKE),
 
 	.hvcnt_atzero	(hvcnt_atzero),
@@ -383,7 +383,6 @@ system core
 	.term_ready    	(term_ready),
 	.term_out_char 	(char2print),
 	.term_write_en 	(do_print)
-
 );
 
 assign CLK_VIDEO = clk_sys;

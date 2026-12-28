@@ -36,7 +36,9 @@ import riscv_params::*;
 	// output	logic				ram_rd_pulse,
 	output	logic				ram_wnr,
 	output	logic				ram_req,
-	input	logic				ram_req_ack
+	input	logic				ram_req_ack,
+
+	output	logic				core_fault
 
 );
 
@@ -55,6 +57,7 @@ logic	[XLEN-1:0]	pc_next, pc_plusN, pc_target;	// unsigned address types
 logic	[1:0]		pc_src;
 
 logic				mem_stall;
+logic				invalid_op;
 
 assign mem_stall = ~ram_data_ready & rd;	// (we | rd);
 
@@ -76,6 +79,8 @@ always_comb begin
 		ram_req = 1'b1;
 	else
 		ram_req = 1'b0;
+
+	core_fault = invalid_op;
 
 end
 
@@ -120,7 +125,8 @@ main_decoder main_decoder (
 	.ram_rd		(rd),
 	.result_mux	(result_mux_sel),
 	.pc_src		(pc_src),
-	.alu_op		(alu_op)
+	.alu_op		(alu_op),
+	.invalid_op	(invalid_op)
 );
 
 alu_decoder alu_decoder (

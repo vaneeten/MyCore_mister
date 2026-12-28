@@ -30,14 +30,13 @@ module system
 	output				hvcnt_atzero,
 
 	input 			 	term_ready,
-	output reg	[7:0]	term_out_char,
-	output reg			term_write_en,
+	output	reg	[7:0]	term_out_char,
+	output	reg			term_write_en,
 
 	// input reg [10:0] ps2_key
-	input reg	[7:0]	ascii_code,
-	input logic			ascii_code_new,
-	input logic 		ps2_toggle
-
+	input	reg	[7:0]	ascii_code,
+	input	logic		ascii_code_new,
+	input	logic 		ps2_toggle
 );
 
 // `define USE_SDRAM_PSX
@@ -90,6 +89,8 @@ logic				cpu_ram_req;	// R/W request by CPU
 logic				cpu_ram_wnr;	// write not read (write == 1)
 logic				cpu_ram_ready;	// we or rd request accepted
 
+logic				core_fault, core_fault_triggered;
+
 `ifdef USE_DCACHE
 
 	logic				cpu_ram_req_ack;	// ram acknowledges request
@@ -114,7 +115,9 @@ rv32i_core risc_core (
 	// .ram_rd_pulse	(cpu_ram_rd),
 	.ram_req		(cpu_ram_req),
 	.ram_req_ack	(cpu_ram_req_ack),
-	.ram_wnr		(cpu_ram_wnr)
+	.ram_wnr		(cpu_ram_wnr),
+
+	.core_fault		(core_fault)
 );
             	
 
@@ -140,7 +143,7 @@ sdram_z386 #(
 	.SDRAM_nCAS     (sdram_ncas),
 	.SDRAM_nCS      (sdram_ncs),
 	.SDRAM_CKE      (sdram_cke),
-	.clk            (clk_sdram),
+	.clk            (clk),
 	.resetn         (~reset),
 	.nce            (1'b0),
 	.refresh_allowed(1'b1),
@@ -250,14 +253,29 @@ end
 
 `endif
 
+logic	core_msg_handled;
+localparam logic [7:0] FAULT_MSG [0:5] = '{
+    "F", "A", "U", "L", "T", 8'h00
+};
+localparam logic [7:0] SUCCESS_MSG [0:7] = '{
+    "S", "U", "C", "C", "E", "S", "S", 8'h00
+};
 
 
-always @(posedge clk) begin
+logic	[7:0]	msg_char;
+logic	[2:0]	msg_ptr;
+
+assign msg_char = (core_fault_triggered) ? FAULT_MSG[msg_ptr] : SUCCESS_MSG[msg_ptr];
+
+always_ff @(posedge clk) begin
 	if (reset)
 	begin
 		initstate <= INIT_CPU;
 		init_done <= 1'b0;
 		test_reset <= 1'b0;
+		core_msg_handled <= 1'b0;
+		msg_ptr <= 'd0;
+		core_fault_triggered <= 1'b0;
 	end
 	else if (!init_done)
 	begin
@@ -271,6 +289,11 @@ always @(posedge clk) begin
 				test_reset <= 1'b0;
 				if (inst == 32'h00000013)	// NOP
 					init_done <= 1'b1;
+
+				if (core_fault) begin
+					core_fault_triggered <= 1'b1;
+					init_done <= 1'b1;
+				end
 			end
 			default: begin
 				init_done <=1'b1;
@@ -287,6 +310,15 @@ always @(posedge clk) begin
 				term_out_char <= ascii_code;
 				term_write_en <= 1'b1;
 				last_ps2_toggle <= ps2_toggle;
+			end
+			else if (~core_msg_handled) begin
+				if (msg_char == 'd0)
+					core_msg_handled <= 1'b1;
+				else begin
+					term_out_char <= msg_char;	// F
+					term_write_en <= 1'b1;
+					msg_ptr <= msg_ptr + 'd1;
+				end
 			end
 			else begin
 				term_write_en <= 1'b0;
