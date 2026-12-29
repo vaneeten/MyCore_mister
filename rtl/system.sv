@@ -72,10 +72,9 @@ logic	test_reset;
 
 
 instr_mem instr_mem (
-	.clk  (clk),
-	.reset(reset | test_reset),
-	.pc   (pc),
-	.instr(inst)
+	.reset	(reset | test_reset),
+	.addr   (pc),
+	.data	(inst)
 );
 
 ///////////////////////   CPU CORE   ///////////////////////////////
