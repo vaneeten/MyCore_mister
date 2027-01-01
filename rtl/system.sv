@@ -108,7 +108,7 @@ rv32i_core risc_core (
 	.clk_sys		(clk),
 	.reset			(reset | test_reset),
 	.inst_req		(inst_req),
-	// .inst_req_ack	(inst_req_ack),
+	.inst_req_ack	(inst_req_ack),
 	.inst			(inst),
 	.pc				(pc),
 	.inst_ready		(inst_ready),
@@ -119,7 +119,7 @@ rv32i_core risc_core (
 	.ram_data_ready	(cpu_ram_ready),
 
 	.ram_req		(cpu_ram_req),
-	// .ram_req_ack	(cpu_ram_req_ack),
+	.ram_req_ack	(cpu_ram_req_ack),
 	.ram_wnr		(cpu_ram_wnr),
 
 	.core_fault		(core_fault)

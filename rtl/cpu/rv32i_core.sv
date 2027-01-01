@@ -26,7 +26,7 @@ import riscv_params::*;
 	input	logic				reset,
 
 	output	logic				inst_req,		// request pulse for instruction word, to be set until inst_req_ack
-	// input	logic				inst_req_ack,
+	input	logic				inst_req_ack,
 	input	logic	[XLEN-1:0]	inst,		// instruction at address "pc", valid when inst_ready
 	output	logic	[XLEN-1:0]	pc,
 	input	logic				inst_ready,
@@ -57,8 +57,7 @@ logic	we, rd;
 logic	[XLEN-1:0]	pc_next, pc_plusN, pc_target;	// unsigned address types
 logic	[1:0]		pc_src;
 
-logic				ram_req_new, ram_req_old;
-logic				inst_req_new, inst_req_old;
+logic				inst_req_new; //, inst_req_old;
 logic				invalid_op;
 
 wire dcache_stall = (we | rd) & ~ram_data_ready;	// do not use ram_req here as it is deasserted after ack
@@ -68,7 +67,7 @@ wire cpu_stall = icache_stall | dcache_stall;
 
 assign inst_req_new = ~reset;
 
-assign inst_req = inst_req_new & ~inst_req_old;
+// assign inst_req = inst_req_new & ~inst_req_old;
 
 typedef enum logic [1:0] {
         IDLE,
@@ -76,61 +75,90 @@ typedef enum logic [1:0] {
         MEM_REQ_ACK
     } state_t;
 
-    state_t ram_state, ram_next_state;
+state_t ram_state, ram_next_state;
+state_t inst_state, inst_next_state;
+
 
 always_ff @(posedge clk_sys) begin
-	inst_req_old <= inst_req_new;
-	ram_req_old <= ram_req_new;
+	// inst_req_old <= inst_req_new;
 	if (reset)
 	begin
 		pc <= 'h1000;
 		priv_lvl <= PRIV_LEVEL_M;
-		inst_req_old <= 1'b0;
 		ram_state <= IDLE;
+		inst_state <= IDLE;
 	end
 	else begin
 		ram_state <= ram_next_state;
+		inst_state <= inst_next_state;
 
 		if (~cpu_stall) begin
 			pc <= pc_next;
-			inst_req_old <= 1'b0;
 		end
 	end
 end
 
-
 always_comb begin
 	ram_wnr = we;
-   ram_next_state = ram_state;
+	ram_next_state = ram_state;
     ram_req = 1'b0;
 
     case (ram_state)
-
         IDLE: begin
             if (we | rd) begin
                 ram_next_state = MEM_REQUEST;
                 ram_req = 1'b1;
             end
         end
-
         MEM_REQUEST: begin
             ram_req = 1'b1;
-
-            if (ram_req_ack)
-                ram_next_state = MEM_REQ_ACK;
-        end
-
+			if (ram_req_ack) begin
+				if (ram_data_ready)
+					ram_next_state = IDLE;
+				else
+					ram_next_state = MEM_REQ_ACK;
+			end
+		end
         MEM_REQ_ACK: begin
             ram_req = 1'b0;
 			if (ram_data_ready)
             	ram_next_state = IDLE;
         end
-
         default: begin
             ram_next_state = IDLE;
         end
-
     endcase
+
+	inst_next_state = inst_state;
+	inst_req  =1'b0;
+
+    case (inst_state)
+        IDLE: begin
+            if (inst_req_new) begin
+                inst_next_state = MEM_REQUEST;
+                inst_req = 1'b1;
+            end
+        end
+        MEM_REQUEST: begin
+            inst_req = 1'b1;
+
+            if (inst_req_ack) begin
+				if (inst_ready)
+					inst_next_state = IDLE;
+				else
+                	inst_next_state = MEM_REQ_ACK;
+			end
+        end
+        MEM_REQ_ACK: begin
+            inst_req = 1'b0;
+			if (inst_ready)
+            	inst_next_state = IDLE;
+        end
+        default: begin
+            inst_next_state = IDLE;
+        end
+    endcase
+
 	core_fault = invalid_op;
 end
 

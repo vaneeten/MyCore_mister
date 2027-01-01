@@ -35,8 +35,8 @@ always_comb begin
 		'd14: data = 32'h00a00393;		// [0x1038] addi t2, x0, 10	--> t2(x7) = 10  (0x000a)
 		'd15: data = 32'h00630313;		// [0x103C]	addi t1, t1, 0x0006	--> t1(x6) = 12, 18, 24, 30, 36, 42, 48, 54, 60, 66 = 0x42
 		'd16: data = 32'hfff38393;		// [0x1040]	addi t2, t2, -1	--> t2(x7) = 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
-		'd17: data = 32'hfe039ce3;		// [0x1034]	bne t2, x0, -8	--> add 6 again to t1 until t2 is zero
-		'd18: data = 32'h00000013;		// [0x1038]	addi x0, x0, 0 	--> NOP
+		'd17: data = 32'hfe039ce3;		// [0x1044]	bne t2, x0, -8	--> add 6 again to t1 until t2 is zero
+		'd18: data = 32'h00000013;		// [0x1048]	addi x0, x0, 0 	--> NOP
 		default:data = 32'h00000000;
 	endcase
 end
