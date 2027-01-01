@@ -27,16 +27,15 @@ module alu_rv32i
 import riscv_params::*;
 (
 	input			[3:0]		alu_ctrl,
+	input			[2:0]		func3,
 
 	input	logic	[XLEN-1:0]	val_a, val_b,
 
 	output	logic	[XLEN-1:0]	alu_out,
-	// Flags:
-	output	logic				oV, Ca, Ne, Ze
+	output	logic				comp_flag
 
 );
 
-import riscv_params::*;
 /*
  * ALU Basics: Harris p.247
  */
@@ -45,6 +44,7 @@ import riscv_params::*;
 logic	[XLEN-1:0]	val_b2;
 logic	[XLEN-1:0]	sum_val, or_val, and_val, xor_val, slt_val, sltu_val, shl_val, shr_val, shra_val;
 
+logic				oV, Ca, Ne, Ze;	// flags
 logic				cout;
 
 mux2 #(
@@ -91,20 +91,6 @@ assign Ze	= & (~alu_out);	// reduction-operator and
 assign slt_val	= {31'h0, (sum_val[XLEN-1] ^ oV)};
 assign sltu_val	= (val_a < val_b) ? 1'b1 : 1'b0;
 
-
-// localparam	[3:0]	ALU_ADD  =	4'b0000,
-// 					ALU_SUB  =	4'b0001,
-// 					ALU_SHL  = 	4'b0010,
-// 					ALU_SLT  =	4'b0100,
-// 					ALU_SLTU = 	4'b0110,
-// 					ALU_XOR  =	4'b1000,
-// 					ALU_SHR  =	4'b1010,
-// 					ALU_SHRA =	4'b1011,
-// 					ALU_OR	 =	4'b1100,
-// 					ALU_AND  =	4'b1110;
-					
-
-
 always_comb begin
 	case (alu_ctrl)
 		ALU_CTRL_ADD:	alu_out = sum_val;
@@ -121,6 +107,17 @@ always_comb begin
 	endcase
 end
 
+always_comb begin	// Comparator using alu flags based on Harris & Harris p. 249
+	case (func3)
+		FUNC3_BEQ	:	comp_flag = Ze;		//  zero == 1
+		FUNC3_BNE 	:	comp_flag = ~Ze;	// ~zero == 1
+		FUNC3_BLT 	:	comp_flag = Ne ^ oV;
+		FUNC3_BGE 	:	comp_flag =  ~(Ne ^ oV);
+		FUNC3_BLTU	:	comp_flag = ~Ca;
+		FUNC3_BGEU	:	comp_flag =  Ca;
+		default: comp_flag = 0;
+	endcase
+end
 
 endmodule
 
@@ -134,7 +131,8 @@ module adder #(parameter N = 8)
 );
 
 // slang lint_off arith-op-mismatch
-assign {cout, sum} = {1'b0,val_a} + {1'b0,val_b} + cin;
+// assign {cout, sum} = {val_a[N-1],val_a} + {val_b[N-1],val_b} + cin;	// sign-extend val_a & val_b before adding
+assign {cout, sum} = val_a + val_b + cin;	// sign-extend val_a & val_b before adding
 // slang lint_oon arith-op-mismatch
 
 endmodule

@@ -30,7 +30,13 @@ localparam	FUNC3_ADDSUB	=	3'b000,
 			FUNC3_XOR		=	3'b100,
 			FUNC3_SHR		=	3'b101,
 			FUNC3_OR		=	3'b110,
-			FUNC3_AND		=	3'b111;
+			FUNC3_AND		=	3'b111,
+			FUNC3_BEQ		=	3'b000,
+			FUNC3_BNE		=	3'b001,
+			FUNC3_BLT		=	3'b100,
+			FUNC3_BGE		=	3'b101,
+			FUNC3_BLTU		=	3'b110,
+			FUNC3_BGEU		=	3'b111;
 
 
 localparam 	ALU_OP_ADDR		= 	2'b00,

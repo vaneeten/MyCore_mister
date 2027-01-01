@@ -9,6 +9,7 @@ import riscv_params::*;
 (
     input logic         clk,
     input logic         reset,
+	input logic			cpu_stalled,
 
     input logic[4:0]    regnr_a,
     input logic[4:0]    regnr_b,
@@ -35,7 +36,7 @@ begin
             regfile[i] <= 0;
     end
     else
-    if (we_c)
+    if (we_c & ~cpu_stalled)
         regfile[regnr_c] <= regc;
  
 end

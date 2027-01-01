@@ -3,6 +3,7 @@ import riscv_params::*;
 (
     input	logic				clk,
     input	logic				reset,
+	input	logic				cpu_stalled,
 	input	logic	[1:0]		cur_priv_lvl,
 
     input	logic	[11:0]		regnr,
@@ -88,7 +89,7 @@ begin
 		csr_m_trap_set[CSR_M_MISA] = {mxl, {MISA_SPARE_BITS{1'b0}}, MISA_I | MISA_M};
     end
     else
-	if (we_csr & cur_priv_lvl >= priv_lvl & rw_flag != CSR_READONLY)
+	if (we_csr & cur_priv_lvl >= priv_lvl & rw_flag != CSR_READONLY & ~cpu_stalled)
 	begin
 		if (regnr >=CSR_S_SSTATUS && regnr <= CSR_S_SCOUNTEREN) begin			// Supervisor Trap Setup
 			csr_s_trap_set[regnr] <= reg_w;

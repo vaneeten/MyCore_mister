@@ -41,6 +41,7 @@ module system
 
 // `define USE_SDRAM_PSX
 `define USE_DCACHE
+`define USE_ICACHE
 `define USE_SDRAM_Z486
 
 
@@ -66,15 +67,19 @@ initstate_t initstate;
 
 localparam XLEN = 32;
 
-logic	[XLEN-1:0]	pc;
+logic	[26:0]	pc;
 logic	[XLEN-1:0]	inst;
 logic	test_reset;
+
+logic	[26:0]		inst_addr;
+logic	[XLEN-1:0]	inst_data;
+logic				inst_req, inst_req_ack, inst_ready;
 
 
 instr_mem instr_mem (
 	.reset	(reset | test_reset),
-	.addr   (pc),
-	.data	(inst)
+	.addr   (inst_addr),
+	.data	(inst_data)
 );
 
 ///////////////////////   CPU CORE   ///////////////////////////////
@@ -102,18 +107,19 @@ logic				core_fault, core_fault_triggered;
 rv32i_core risc_core (
 	.clk_sys		(clk),
 	.reset			(reset | test_reset),
+	.inst_req		(inst_req),
+	// .inst_req_ack	(inst_req_ack),
 	.inst			(inst),
 	.pc				(pc),
+	.inst_ready		(inst_ready),
 
 	.ram_addr		(cpu_ram_addr),
 	.ram_dread		(data_to_cpu),	// 32-bit data output to cpu
 	.ram_dwrite		(data_from_cpu),	// 32-bit data input from cpu to ram
 	.ram_data_ready	(cpu_ram_ready),
 
-	// .ram_we_pulse	(cpu_ram_we),
-	// .ram_rd_pulse	(cpu_ram_rd),
 	.ram_req		(cpu_ram_req),
-	.ram_req_ack	(cpu_ram_req_ack),
+	// .ram_req_ack	(cpu_ram_req_ack),
 	.ram_wnr		(cpu_ram_wnr),
 
 	.core_fault		(core_fault)
@@ -238,6 +244,8 @@ mainram mainram (
 		.m_ready 	(sdram_data_ready)
 	);
 
+
+
 `else
 
 always_comb begin
@@ -250,6 +258,33 @@ always_comb begin
 
 end
 
+`endif
+
+`ifdef USE_ICACHE
+d_cache i_cache (
+	.p_a      (pc),
+	.p_dout   (32'd0),
+	.p_din    (inst),
+	.p_req    (inst_req),
+	.p_req_ack(inst_req_ack),
+	.p_rw     (1'b0),
+	.uncached (1'b0),
+	.p_ready  (inst_ready),
+	.clk      (clk),
+	.clrn     (~reset),
+	.m_a      (inst_addr),
+	.m_dout   (inst_data),
+	.m_din    (),
+	.m_req    (),
+	.m_req_ack(1'd1),
+	.m_rw     (),
+	.m_ready  (1'b1)
+);
+
+`else
+assign inst_addr = pc;
+assign inst = inst_data;
+assign inst_ready = 1'b1;
 `endif
 
 logic	core_msg_handled;

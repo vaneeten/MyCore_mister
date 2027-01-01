@@ -5,6 +5,7 @@
 module alu_decoder(
 	input	logic	[2:0]	func3,
 	input	logic			func7_5,	// bit 5
+	input	logic			op_5,		// bit 5
 
 	input	logic	[1:0]	alu_op,
 
@@ -18,12 +19,12 @@ always_comb begin
 		ALU_OP_ADDR: begin
 			alu_ctrl = ALU_CTRL_ADD;
 		end
-		ALU_OP_COMP: begin
+		ALU_OP_COMP: begin	// Comparator based on Harris p. 249
 			alu_ctrl = 4'b0001;	
 		end
 		ALU_OP_FUNC: begin
 			case (func3)
-				FUNC3_ADDSUB: alu_ctrl = (func7_5) ? ALU_CTRL_SUB : ALU_CTRL_ADD;
+				FUNC3_ADDSUB: alu_ctrl = (func7_5 & op_5) ? ALU_CTRL_SUB : ALU_CTRL_ADD;
 				FUNC3_SHL	: alu_ctrl = ALU_CTRL_SHL;
 				FUNC3_SLT	: alu_ctrl = ALU_CTRL_SLT;
 				FUNC3_SLTU	: alu_ctrl = ALU_CTRL_SLTU;

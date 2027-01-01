@@ -6,6 +6,7 @@ module main_decoder
 (
 	input	logic	[6:0]	op,
 	input	logic	[6:0]	func7,
+	input	logic			comp_flag,
 
 	output	logic			we_c,
 	output	logic	[2:0]	imm_src,
@@ -103,7 +104,7 @@ always_comb begin
 			ram_we		=	1'b0;
 			ram_rd		=	1'b0;
 			result_mux	=	3'b000;	// N/A
-			pc_src		=	PC_SRC_PCTARGET;
+			pc_src		=	(comp_flag)? PC_SRC_PCTARGET : PC_SRC_PCPLUSN;
 			alu_op		=	ALU_OP_COMP;
 		end
 		OP_I_TYPE_JALR: begin
